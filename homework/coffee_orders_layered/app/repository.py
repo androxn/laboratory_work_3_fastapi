@@ -24,7 +24,10 @@ class OrderRepository:
 
     def get_by_id(self, order_id: int) -> Order | None:
         with self._lock:
-            return next((order for order in self._orders if order.id == order_id), None)
+            for order in self._orders:
+                if order.id == order_id:
+                    return order
+            return None
 
     def add(self, order: Order) -> Order:
         with self._lock:

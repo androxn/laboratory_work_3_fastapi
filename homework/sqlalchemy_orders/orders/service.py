@@ -12,12 +12,10 @@ class InsufficientBalanceError(ValueError):
 
 def create_order(session: Session, user_id: int, amount: Decimal) -> Order:
     """Выполняет списание и создание заказа в сессии без активной транзакции."""
-    if (
-        not amount.is_finite()
-        or not Decimal("0") < amount <= Decimal("9999999999.99")
-        or amount.quantize(Decimal("0.01")) != amount
-    ):
-        raise ValueError("Сумма должна быть положительной, с точностью до двух знаков.")
+    if not amount.is_finite() or not 0 < amount <= Decimal("9999999999.99"):
+        raise ValueError("Сумма должна быть положительной и помещаться в NUMERIC(12, 2).")
+    if amount != amount.quantize(Decimal("0.01")):
+        raise ValueError("У суммы может быть не больше двух знаков после запятой.")
 
     users = UserRepository(session)
     orders = OrderRepository(session)

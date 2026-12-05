@@ -119,7 +119,9 @@ async def list_orders(
     page_size = settings.default_page_size if limit is None else limit
     if page_size > settings.max_page_size:
         raise HTTPException(status_code=422, detail=f"limit должен быть не больше {settings.max_page_size}")
-    selected = [order for order in orders.values() if status_filter is None or order.status == status_filter]
+    selected = list(orders.values())
+    if status_filter is not None:
+        selected = [order for order in selected if order.status == status_filter]
     if sort_by == "drink":
         selected.sort(key=lambda order: (order.drink.casefold(), order.id))
     else:

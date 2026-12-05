@@ -23,10 +23,10 @@ class TicketRepository:
 
     def get(self, ticket_id: int) -> Ticket:
         with self._lock:
-            try:
-                return self._tickets[ticket_id]
-            except KeyError:
-                raise TicketNotFoundError(ticket_id) from None
+            ticket = self._tickets.get(ticket_id)
+            if ticket is None:
+                raise TicketNotFoundError(ticket_id)
+            return ticket
 
     def list_all(self) -> list[Ticket]:
         with self._lock:

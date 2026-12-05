@@ -30,14 +30,13 @@ class TicketService:
         self._settings = settings
 
     def create_ticket(self, payload: TicketCreate) -> Ticket:
-        return self._repository.add(
-            Ticket(
-                **payload.model_dump(),
-                id=self._repository.next_id(),
-                created_at=datetime.now(timezone.utc),
-                status=TicketStatus.open,
-            )
+        ticket = Ticket(
+            **payload.model_dump(),
+            id=self._repository.next_id(),
+            created_at=datetime.now(timezone.utc),
+            status=TicketStatus.open,
         )
+        return self._repository.add(ticket)
 
     def get_ticket(self, ticket_id: int) -> Ticket:
         return self._repository.get(ticket_id)
@@ -45,15 +44,24 @@ class TicketService:
     def list_tickets(
         self, sort_by: SortBy, order: SortOrder, page: int, page_size: int | None
     ) -> TicketPage:
-        requested_size = self._settings.default_page_size if page_size is None else page_size
-        size = min(requested_size, self._settings.max_page_size)
+        if page_size is None:
+            page_size = self._settings.default_page_size
+        page_size = min(page_size, self._settings.max_page_size)
+
         tickets = self._repository.list_all()
+        descending = order == "desc"
         if sort_by == "priority":
-            tickets.sort(key=lambda ticket: (PRIORITY_RANK[ticket.priority], ticket.id), reverse=order == "desc")
+            tickets.sort(key=lambda ticket: (PRIORITY_RANK[ticket.priority], ticket.id), reverse=descending)
         else:
-            tickets.sort(key=lambda ticket: (ticket.created_at, ticket.id), reverse=order == "desc")
-        start = (page - 1) * size
-        return TicketPage(items=tickets[start:start + size], total=len(tickets), page=page, page_size=size)
+            tickets.sort(key=lambda ticket: (ticket.created_at, ticket.id), reverse=descending)
+
+        start = (page - 1) * page_size
+        return TicketPage(
+            items=tickets[start:start + page_size],
+            total=len(tickets),
+            page=page,
+            page_size=page_size,
+        )
 
     def update_ticket(self, ticket_id: int, changes: TicketUpdate) -> Ticket:
         with self._repository.transaction():
